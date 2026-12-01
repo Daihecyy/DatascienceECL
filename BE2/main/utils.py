@@ -72,9 +72,17 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
     rows = [line.split("\t") for line in lines[1:] if line.strip()]
 
     qrels = {}
+    counts = {}
     for query_id, corpus_id, score in rows:
         if query_id not in qrels:
             qrels[query_id] = {}
+            counts[query_id] = 0
         qrels[query_id][corpus_id] = int(score)
+        counts[query_id] += 1
 
-    return dict(qrels)
+    # Cleaning malformed data
+    for query_id, count in counts.items():
+        if count != 30:
+            del qrels[query_id]
+
+    return qrels
