@@ -86,3 +86,44 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
             del qrels[query_id]
 
     return qrels
+
+
+def write_embeddings() -> None:
+    embeddings_filename = "embeddings_minilm.pkl"
+    if os.path.exists(embeddings_filename):
+        print("File already exists")
+        return
+
+    corpus = load_corpus()
+    queries = load_queries()
+    doc_ids = list(corpus.keys())
+    query_ids = list(queries.keys())
+
+    model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    corpus_texts = [
+        f"{corpus[d]['title']} {corpus[d].get('text', '')}" for d in doc_ids
+    ]
+    query_texts = [queries[q]["text"] for q in query_ids]
+
+    print("Encoding requests...")
+    embeddings_queries = model.encode(
+        query_texts, batch_size=64, show_progress_bar=True
+    )
+
+    print("Encoding corpus...")
+    embeddings_corpus = model.encode(
+        corpus_texts, batch_size=64, show_progress_bar=True
+    )
+
+    with open(embeddings_filename, "wb") as f:
+        pickle.dump(
+            {
+                "doc_ids": doc_ids,
+                "embeddings_corpus": embeddings_corpus,
+                "query_ids": query_ids,
+                "embeddings_queries": embeddings_queries,
+            },
+            f,
+        )
+    print("File saved as", embeddings_filename)

@@ -24,6 +24,8 @@ print(f"Loaded {len(corpus)} documents in corpus")
 print(f"Loaded {len(queries)} queries")
 print(f"Loaded relevance for {len(qrels_valid)} queries (dataset)")
 
+doc_ids = list(corpus.keys())
+doc_id_to_idx = {doc_id: idx for idx, doc_id in enumerate(doc_ids)}
 query_ids = list(queries.keys())
 query_texts = extract_texts(queries, keys=("text",))
 
@@ -32,16 +34,15 @@ corpus_keys = {
     "resume only": ("text",),
     "title + resume": ("title", "text"),
 }
+vectorizers = {
+    "basic": CountVectorizer(),
+    "stop_words": CountVectorizer(stop_words="english"),
+    "tf-idf": TfidfVectorizer(stop_words="english"),
+}
+
 for corpus_key_name, corpus_key in corpus_keys.items():
-    doc_ids = list(corpus.keys())
-    doc_id_to_idx = {doc_id: idx for idx, doc_id in enumerate(doc_ids)}
     corpus_texts = extract_texts(corpus, keys=corpus_key)
 
-    vectorizers = {
-        "basic": CountVectorizer(),
-        "stop_words": CountVectorizer(stop_words="english"),
-        "tf-idf": TfidfVectorizer(stop_words="english"),
-    }
     for vectorizer_name, vectorizer in vectorizers.items():
         X_corpus = vectorizer.fit_transform(corpus_texts)
         X_queries = vectorizer.transform(query_texts)
