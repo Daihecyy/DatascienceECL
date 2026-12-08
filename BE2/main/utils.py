@@ -88,6 +88,10 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
     return qrels
 
 
+def get_sentence_transformer_model():
+    return SentenceTransformer("all-MiniLM-L6-v2")
+
+
 def write_embeddings() -> None:
     embeddings_filename = "embeddings_minilm.pkl"
     if os.path.exists(embeddings_filename):
@@ -99,14 +103,13 @@ def write_embeddings() -> None:
     doc_ids = list(corpus.keys())
     query_ids = list(queries.keys())
 
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-
     corpus_texts = [
         f"{corpus[d]['title']} {corpus[d].get('text', '')}" for d in doc_ids
     ]
     query_texts = [queries[q]["text"] for q in query_ids]
 
     print("Encoding requests...")
+    model = get_sentence_transformer_model()
     embeddings_queries = model.encode(
         query_texts, batch_size=64, show_progress_bar=True
     )
