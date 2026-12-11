@@ -55,13 +55,11 @@ for corpus_key_name, corpus_key in corpus_keys.items():
 
             truth_map = qrels_valid[query_id]
             sub_doc_ids = [doc_id for doc_id in truth_map]
-
             sub_indices = [doc_id_to_idx[d_id] for d_id in sub_doc_ids]
             X_corpus_sub = X_corpus[sub_indices]
 
             sim_per_query = cosine_similarity(X_queries[q_idx], X_corpus_sub)
             scores = sim_per_query[0]
-
             ranked_sub_indices = np.argsort(scores, descending=True)
             top_k_doc_ids = {sub_doc_ids[i] for i in ranked_sub_indices[:TOP_K]}
 
@@ -69,7 +67,6 @@ for corpus_key_name, corpus_key in corpus_keys.items():
             y_pred = np.array(
                 [1 if d_id in top_k_doc_ids else 0 for d_id in sub_doc_ids]
             )
-            y_scores = scores
 
             metrics["accuracy"].append(accuracy_score(y_true, y_pred))
             metrics["precision"].append(
@@ -77,9 +74,8 @@ for corpus_key_name, corpus_key in corpus_keys.items():
             )
             metrics["recall"].append(recall_score(y_true, y_pred, zero_division=0))
             metrics["f1"].append(f1_score(y_true, y_pred, zero_division=0))
-            metrics["auc"].append(roc_auc_score(y_true, y_scores))
+            metrics["auc"].append(roc_auc_score(y_true, scores))
 
         print(f"=== {corpus_key_name}, {vectorizer_name} ===")
         for name, vals in metrics.items():
-            mean_val = np.mean(vals) if vals else float("nan")
-            print(f"{name:10s}: {mean_val:.4f}")
+            print(f"{name:10s}: {np.mean(vals):.4f}")

@@ -1,3 +1,4 @@
+import faiss
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (
@@ -38,6 +39,12 @@ for model_name in model_names:
     df = pd.read_pickle(f"pickles/embeddings_{model_name}.pkl")
 
     metrics = {"accuracy": [], "precision": [], "recall": [], "f1": [], "auc": []}
+    metrics_faiss = {
+        "accuracy": [],
+        "precision": [],
+        "recall": [],
+        "f1": [],
+    }
     model = get_sentence_transformer_model(model_name)
 
     for q_idx, query_id in enumerate(query_ids):
@@ -61,12 +68,31 @@ for model_name in model_names:
         y_scores = scores
 
         metrics["accuracy"].append(accuracy_score(y_true, y_pred))
-        metrics["precision"].append(precision_score(y_true, y_pred, zero_division=0))
-        metrics["recall"].append(recall_score(y_true, y_pred, zero_division=0))
-        metrics["f1"].append(f1_score(y_true, y_pred, zero_division=0))
+        metrics["precision"].append(precision_score(y_true, y_pred))
+        metrics["recall"].append(recall_score(y_true, y_pred))
+        metrics["f1"].append(f1_score(y_true, y_pred))
         metrics["auc"].append(roc_auc_score(y_true, y_scores))
 
-    print(f"=== Model {model_name} ===")
+        xb = np.ascontiguousarray(X_corpus_sub, dtype="float32")
+        xq = np.ascontiguousarray(X_queries_sub, dtype="float32").reshape(1, -1)
+        faiss.normalize_L2(xb)
+        faiss.normalize_L2(xq)
+        index = faiss.IndexFlatIP(xb.shape[1])
+        index.add(xb)
+        faiss_scores, faiss_indices = index.search(xq, TOP_K)
+        top_k_faiss_doc_ids = {sub_doc_ids[int(i)] for i in faiss_indices[0] if i != -1}
+        y_pred_faiss = np.array(
+            [1 if d_id in top_k_faiss_doc_ids else 0 for d_id in sub_doc_ids]
+        )
+        metrics_faiss["accuracy"].append(accuracy_score(y_true, y_pred_faiss))
+        metrics_faiss["precision"].append(precision_score(y_true, y_pred_faiss))
+        metrics_faiss["recall"].append(recall_score(y_true, y_pred_faiss))
+        metrics_faiss["f1"].append(f1_score(y_true, y_pred_faiss))
+
+    print(f"=== Model {model_name} (SentenceTransformer) ===")
     for name, vals in metrics.items():
-        mean_val = np.mean(vals) if vals else float("nan")
-        print(f"{name:10s}: {mean_val:.4f}")
+        print(f"{name:10s}: {np.mean(vals):.4f}")
+
+    print(f"=== Model {model_name} (FAISS) ===")
+    for name, vals in metrics_faiss.items():
+        print(f"{name:10s}: {np.mean(vals):.4f}")
