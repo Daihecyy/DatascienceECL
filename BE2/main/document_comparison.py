@@ -62,7 +62,7 @@ for corpus_key_name, corpus_key in corpus_keys.items():
             sim_per_query = cosine_similarity(X_queries[q_idx], X_corpus_sub)
             scores = sim_per_query[0]
 
-            ranked_sub_indices = np.argsort(scores)[::-1]
+            ranked_sub_indices = np.argsort(scores, descending=True)
             top_k_doc_ids = {sub_doc_ids[i] for i in ranked_sub_indices[:TOP_K]}
 
             y_true = np.array([truth_map[d_id] for d_id in sub_doc_ids])
