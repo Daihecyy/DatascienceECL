@@ -2,14 +2,10 @@ import json
 import os
 import pickle
 
-import networkx as nx
 import numpy as np
 import pandas as pd
-from scipy.linalg import norm
 from scipy.sparse import find
 from sentence_transformers import SentenceTransformer
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 np.random.seed(42)
 
@@ -88,12 +84,23 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
     return qrels
 
 
-def get_sentence_transformer_model():
-    return SentenceTransformer("all-MiniLM-L6-v2")
+def get_sentence_transformer_model(model_name):
+    model_filename = f"pickles/{model_name}.pkl"
+    if os.path.exists(model_filename):
+        print("Transformer model already saved")
+        with open(model_filename, "rb") as f:
+            data = pickle.load(f)
+        return data["transformer_model"]
+
+    transformer_model = SentenceTransformer(model_name)
+    with open(model_filename, "wb") as f:
+        pickle.dump({"transformer_model": transformer_model}, f)
+
+    return transformer_model
 
 
-def write_embeddings() -> None:
-    embeddings_filename = "embeddings_minilm.pkl"
+def write_embeddings(model_name: str) -> None:
+    embeddings_filename = f"pickles/embeddings_{model_name}.pkl"
     if os.path.exists(embeddings_filename):
         print("File already exists")
         return
@@ -109,7 +116,7 @@ def write_embeddings() -> None:
     query_texts = [queries[q]["text"] for q in query_ids]
 
     print("Encoding requests...")
-    model = get_sentence_transformer_model()
+    model = get_sentence_transformer_model(model_name)
     embeddings_queries = model.encode(
         query_texts, batch_size=64, show_progress_bar=True
     )
