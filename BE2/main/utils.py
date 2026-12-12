@@ -1,3 +1,4 @@
+from collections import defaultdict
 import json
 import os
 import pickle
@@ -67,12 +68,9 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
 
     rows = [line.split("\t") for line in lines[1:] if line.strip()]
 
-    qrels = {}
-    counts = {}
+    qrels = defaultdict(dict)
+    counts = defaultdict(int)
     for query_id, corpus_id, score in rows:
-        if query_id not in qrels:
-            qrels[query_id] = {}
-            counts[query_id] = 0
         qrels[query_id][corpus_id] = int(score)
         counts[query_id] += 1
 
@@ -82,6 +80,19 @@ def load_qrels(file_path: str = "valid.tsv") -> dict[str, dict[str, int]]:
             del qrels[query_id]
 
     return qrels
+
+
+def load_test_final(file_path: str = "test_final.tsv") -> dict[str, list[str]]:
+    with open(file_path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    rows = [line.split("\t") for line in lines[1:] if line.strip()]
+
+    test_final = defaultdict(list)
+    for query_id, corpus_id, _score in rows:
+        test_final[query_id].append(corpus_id)
+
+    return test_final
 
 
 def get_sentence_transformer_model(model_name):

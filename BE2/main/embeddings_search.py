@@ -13,6 +13,7 @@ from utils import (
     load_corpus,
     load_qrels,
     load_queries,
+    load_test_final,
     write_embeddings,
 )
 
@@ -96,3 +97,34 @@ for model_name in model_names:
     print(f"=== Model {model_name} (FAISS) ===")
     for name, vals in metrics_faiss.items():
         print(f"{name:10s}: {np.mean(vals):.4f}")
+
+
+print("=== Writing solution file ===")
+write_embeddings("all-distilroberta-v1")
+df = pd.read_pickle("pickles/embeddings_all-distilroberta-v1.pkl")
+model = get_sentence_transformer_model("all-distilroberta-v1")
+
+test_final = load_test_final()
+lines = ["RowId,query-id,corpus-id,score"]
+i = 1
+for q_idx, query_id in enumerate(test_final.keys()):
+    sub_doc_ids = test_final[query_id]
+
+    sub_indices = [doc_id_to_idx[d_id] for d_id in sub_doc_ids]
+    X_corpus_sub = df["embeddings_corpus"][sub_indices]
+    X_queries_sub = df["embeddings_queries"][q_idx]
+
+    scores = model.similarity(X_corpus_sub, X_queries_sub)
+    scores = np.asarray(scores).reshape(-1)
+    ranked_sub_indices = np.argsort(scores, descending=True)[:TOP_K]
+    top_k_doc_ids = {sub_doc_ids[i] for i in ranked_sub_indices}
+
+    y_pred = np.array([1 if d_id in top_k_doc_ids else 0 for d_id in sub_doc_ids])
+    for doc_id in sub_doc_ids:
+        lines.append(f"{i},{query_id},{doc_id},{1 if doc_id in top_k_doc_ids else 0}")
+        i += 1
+
+with open("submit.csv", "w") as f:
+    for line in lines:
+        f.write(line)
+        f.write("\n")
