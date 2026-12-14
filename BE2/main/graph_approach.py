@@ -88,6 +88,12 @@ for q_idx, query_id in enumerate(test_final.keys()):
             ranked_sub_indices.remove(reference)
             nb_positive_articles -= 1
 
+    query_date = queries[query_id]["metadata"]["year"]
+    if query_date != None :
+        for article_id in ranked_sub_indices :
+            if corpus[article_id]["metadata"]["year"] != None and corpus[article_id]["metadata"]["year"] > query_date :
+                ranked_sub_indices.remove(article_id)
+
     top_doc_ids.update(ranked_sub_indices[:nb_positive_articles])
 
     y_pred = np.array([1 if d_id in top_doc_ids else 0 for d_id in sub_doc_ids])
