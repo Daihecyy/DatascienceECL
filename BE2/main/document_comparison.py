@@ -12,7 +12,6 @@ from utils import extract_texts, load_corpus, load_qrels, load_queries
 
 np.random.seed(42)
 TOP_K = 5
-# TODO : at the end, python CLI file with best model for each
 
 print("Loading dataset...")
 corpus = load_corpus("corpus.jsonl")
